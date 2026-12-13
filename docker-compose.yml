@@ -1,0 +1,237 @@
+name: parktrack-local
+
+x-bounded-logging: &bounded-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    logging: *bounded-logging
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:5252:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    logging: *bounded-logging
+    image: migrate/migrate:v4.18.3
+    command:
+      - -path=/migrations
+      - -database=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
+      - up
+    volumes:
+      - ./api-server/migrations:/migrations:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  minio-permissions:
+    logging: *bounded-logging
+    image: alpine:latest
+    command: sh -c "mkdir -p /data /logs && chown -R 10001:10001 /data /logs"
+    volumes:
+      - minio_data:/data
+      - minio_logs:/logs
+
+  minio:
+    logging: *bounded-logging
+    image: rustfs/rustfs:latest
+    command: --console-address ":9001"
+    environment:
+      RUSTFS_ACCESS_KEY: ${MINIO_ROOT_USER}
+      RUSTFS_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - minio_data:/data
+      - minio_logs:/logs
+    restart: unless-stopped
+
+  minio-init:
+    logging: *bounded-logging
+    image: amazon/aws-cli:latest
+    entrypoint: ["/bin/sh", "/bootstrap/init-minio.sh"]
+    environment:
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+      AWS_DEFAULT_REGION: us-east-1
+      SNAPSHOT_S3_BUCKET: ${SNAPSHOT_S3_BUCKET}
+    volumes:
+      - ./local/bootstrap:/bootstrap:ro
+    depends_on:
+      - minio
+    restart: "no"
+
+  api:
+    logging: *bounded-logging
+    build:
+      context: ./api-server
+      dockerfile: Dockerfile.app
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
+      API_TOKEN: ${API_TOKEN}
+      JWT_SECRET: ${JWT_SECRET}
+      PASSWORD_RESET_RETURN_TOKEN: "1"
+      SNAPSHOT_S3_BUCKET: ${SNAPSHOT_S3_BUCKET}
+      SNAPSHOT_S3_PREFIX: camera-snapshots
+      SNAPSHOT_S3_ENDPOINT_URL: http://minio:9000
+      SNAPSHOT_ENCRYPTION_KEY_ID: ${SNAPSHOT_ENCRYPTION_KEY_ID}
+      SNAPSHOT_ENCRYPTION_KEY_BASE64: ${SNAPSHOT_ENCRYPTION_KEY_BASE64}
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+      AWS_DEFAULT_REGION: us-east-1
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./test-media:/media:ro
+    depends_on:
+      camera-registry-migrate:
+        condition: service_completed_successfully
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health', timeout=3)"
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  bootstrap:
+    logging: *bounded-logging
+    image: python:3.11-alpine
+    command: ["python", "/bootstrap/bootstrap.py"]
+    environment:
+      API_URL: http://api:8000/api/v1
+      API_TOKEN: ${API_TOKEN}
+      DEMO_VIDEO_SOURCE: /media/demo-parking.mp4
+      DEMO_ADMIN_EMAIL: ${DEMO_ADMIN_EMAIL}
+      DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD}
+    volumes:
+      - ./local/bootstrap:/bootstrap:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: "no"
+
+  camera-registry-migrate:
+    image: migrate/migrate:v4.18.3
+    command:
+      - -path=/migrations
+      - -database=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable&x-migrations-table=camera_registry_migrations
+      - up
+    volumes:
+      - ./camera-registry/migrations:/migrations:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+
+  camera-registry:
+    build: ./camera-registry
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
+      PARKTRACK_API_URL: http://api:8000/api/v1
+      CAMERA_REGISTRY_SECRET: ${JWT_SECRET}
+      PATH_PREFIX: /camera-registry
+      CAMERA_AUTOCHECK: ${CAMERA_AUTOCHECK:-0}
+      CAMERA_PREVIEW_INTERVAL_SECONDS: ${CAMERA_PREVIEW_INTERVAL_SECONDS:-3600}
+      CAMERA_PREVIEW_MAX_CONCURRENT: ${CAMERA_PREVIEW_MAX_CONCURRENT:-3}
+      CONTROL_TOKEN: ${CAMERA_REGISTRY_TOKEN:-}
+    ports:
+      - "127.0.0.1:8537:8537"
+    volumes:
+      - camera_registry_data:/app/data
+    depends_on:
+      camera-registry-migrate:
+        condition: service_completed_successfully
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8537/favicon.ico', timeout=3)"
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  admin-panel:
+    logging: *bounded-logging
+    build:
+      context: ./admin-panel-veta
+      args:
+        VITE_API_BASE_URL: /api/v1
+    ports:
+      - "127.0.0.1:5173:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  detector:
+    logging: *bounded-logging
+    build:
+      context: ./car-detector
+    environment:
+      API_URL: http://api:8000/api/v1
+      API_TOKEN: ${API_TOKEN}
+      CAR_DETECTOR_MAX_CONCURRENT: "2"
+      CAR_DETECTOR_DISCOVERY_SECONDS: "30"
+      CAR_DETECTOR_LOOP_DELAY_SECONDS: "60"
+      SNAPSHOT_S3_BUCKET: ${SNAPSHOT_S3_BUCKET}
+      SNAPSHOT_S3_PREFIX: camera-snapshots
+      SNAPSHOT_S3_ENDPOINT_URL: http://minio:9000
+      SNAPSHOT_ENCRYPTION_KEY_ID: ${SNAPSHOT_ENCRYPTION_KEY_ID}
+      SNAPSHOT_ENCRYPTION_KEY_BASE64: ${SNAPSHOT_ENCRYPTION_KEY_BASE64}
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+      AWS_DEFAULT_REGION: us-east-1
+    volumes:
+      - ./test-media:/media:ro
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
+      minio-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  video-analytics:
+    logging: *bounded-logging
+    build:
+      context: ./car-detector
+    init: true
+    command: [python, -m, video_analytics_worker]
+    environment:
+      API_URL: http://api:8000/api/v1
+      API_TOKEN: ${API_TOKEN}
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  camera_registry_data:
+  minio_data:
+  minio_logs:

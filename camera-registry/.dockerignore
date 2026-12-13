@@ -1,0 +1,5 @@
+data
+migrations
+.venv
+__pycache__
+tests

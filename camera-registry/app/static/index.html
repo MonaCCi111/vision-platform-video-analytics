@@ -1,0 +1,1197 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Учёт камер</title>
+<style>
+  /* Цвета и шрифт — как в админ-панели ParkTrack, страница открывается внутри неё */
+  :root {
+    --bg: #f5f7f5; --card: #fff; --text: #17231c; --muted: #6b7770; --line: #e3e8e4;
+    --accent: #39755a; --accent-strong: #23623f; --accent-soft: #e8f3ec;
+    --ok: #2f7d55; --warn: #9a6a12; --bad: #c0524a; --gray: #8a948e; --review: #b7791f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 Inter, 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line); padding: 12px 16px; }
+  h1 { font-size: 17px; margin: 0 12px 0 0; display: inline-block; }
+  h2 { font-size: 16px; margin: 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .row + .row { margin-top: 8px; }
+  .head-actions { margin-left: auto; display: flex; gap: 8px; }
+  select, input, textarea, button, a.btn {
+    font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line);
+    border-radius: 8px; padding: 5px 9px; text-decoration: none;
+  }
+  button, select, a.btn { cursor: pointer; }
+  button:hover:not(:disabled), select:hover { border-color: var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover:not(:disabled) { background: var(--accent-strong); border-color: var(--accent-strong); }
+  input[type=search] { min-width: 200px; }
+  .chip { padding: 2px 8px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+  .chip b { color: var(--text); }
+  body.read-only .edit-only { display: none !important; }
+  .label-toggle.static { border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; background: var(--bg); }
+  .hint { color: var(--muted); font-size: 12px; flex-basis: 100%; }
+  main { padding: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .card { position: relative; background: var(--card); border: 2px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; }
+  .card-front { flex: 1; display: flex; flex-direction: column; }
+  .card.map-open .card-front { visibility: hidden; }
+  .card-map-open { position: absolute; top: 8px; left: 8px; z-index: 1; min-width: 36px; min-height: 36px; display: grid; place-items: center; }
+  .card-map-face { position: absolute; inset: 0; border-radius: 8px; overflow: hidden; background: var(--card); }
+  .card-map-back { position: absolute; top: 8px; right: 8px; z-index: 2; }
+  .registry-card-map-canvas, #registry-card-map { position: absolute; inset: 0; }
+  .registry-card-map-controls { position: absolute; inset: auto 8px 28px; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px; border-radius: 8px; background: var(--card); border: 1px solid var(--line); font-size: 12px; }
+  .registry-card-map-controls [role="status"] { flex-basis: 100%; }
+  .card.menu-open { z-index: 4; }
+  .card.focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+  .card.dim { opacity: .6; }
+  .thumb { aspect-ratio: 16/9; background: #0f1a14; border-radius: 8px 8px 0 0; overflow: hidden; display: flex; align-items: center; justify-content: center; color: #aeb9b2; font-size: 12px; text-align: center; padding: 8px; cursor: zoom-in; }
+  .card-refresh { position: absolute; top: 8px; right: 8px; z-index: 1; min-width: 36px; min-height: 36px; font-size: 19px; }
+  .thumb:has(img) { padding: 0; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .body { padding: 8px 10px; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .name { font-weight: 600; overflow-wrap: anywhere; }
+  .meta { color: var(--muted); font-size: 12px; }
+  .fmt { font: 12px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--muted); }
+  .err { color: var(--bad); font-size: 12px; overflow-wrap: anywhere; }
+  .badge { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 4px; color: #fff; margin-right: 4px; }
+  .s-ok { background: var(--ok); } .s-new { background: var(--gray); } .s-token_expired { background: var(--warn); }
+  .s-dead, .s-error { background: var(--bad); } .s-unsupported { background: var(--gray); }
+  .badge.cv { background: transparent; border: 1px solid currentColor; font-weight: 700; }
+  .badge.cv-running { color: var(--ok); }
+  .badge.cv-stopped { color: var(--warn); }
+  .badge.cv-not_registered { color: var(--bad); }
+  .badge.cv-unknown { color: var(--muted); }
+  .badge.review { background: var(--review); }
+  .badge.src { background: transparent; color: var(--text); border: 1px dashed var(--muted); }
+  .links { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; margin-top: auto; padding-top: 4px; }
+  .links a, .links button { color: var(--accent-strong); background: none; border: 0; padding: 0; cursor: pointer; font-size: 12px; text-decoration: none; }
+  .links a:hover, .links button:hover { text-decoration: underline; }
+  .links .danger { color: var(--bad); }
+  .actions { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--line); }
+  .actions .review.on { background: var(--review); color: #fff; border-color: var(--review); }
+
+  /* выпадающий список меток на карточке */
+  .label-dd { position: relative; }
+  .label-toggle { width: 100%; display: flex; align-items: center; gap: 6px; text-align: left; }
+  .label-toggle .text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .label-toggle .text.empty { color: var(--muted); }
+  .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .label-menu { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 6; background: var(--card); border: 1px solid var(--line);
+    border-radius: 8px; padding: 4px; box-shadow: 0 6px 20px rgba(15,26,20,.18); max-height: 280px; overflow-y: auto; }
+  .label-menu button { width: 100%; display: flex; align-items: center; gap: 8px; border: 0; background: none; border-radius: 6px; text-align: left; padding: 6px 8px; }
+  .label-menu button:hover { background: var(--accent-soft); }
+  .label-menu .opt-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .label-menu .check { width: 14px; color: var(--accent-strong); font-weight: 700; }
+  .label-menu kbd { font: 11px ui-monospace, Consolas, monospace; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+  .label-menu .manage { border-top: 1px solid var(--line); border-radius: 0 0 6px 6px; color: var(--muted); margin-top: 4px; }
+
+  /* выпадающие меню шапки */
+  .export, .dd { position: relative; }
+  .dd summary, .export summary { list-style: none; cursor: pointer; border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; background: var(--card); }
+  .dd summary { max-width: 360px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dd summary::-webkit-details-marker, .export summary::-webkit-details-marker { display: none; }
+  .dd .menu { position: absolute; left: 0; top: calc(100% + 4px); z-index: 6; background: var(--card); border: 1px solid var(--line);
+    border-radius: 8px; padding: 10px; box-shadow: 0 6px 20px rgba(15,26,20,.18); display: grid; grid-template-columns: auto auto; gap: 6px 12px; align-items: center;
+    width: max-content; max-width: calc(100vw - 32px); }
+  .dd .menu > span:not(.tri) { white-space: nowrap; }
+  .tri { display: inline-flex; flex-shrink: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .tri button { flex-shrink: 0; white-space: nowrap; border: 0; border-radius: 0; padding: 3px 9px; font-size: 12px; background: var(--bg); }
+  .tri button + button { border-left: 1px solid var(--line); }
+  .tri button.on[data-v=""] { background: var(--gray); color: #fff; }
+  .tri button.on[data-v=has] { background: var(--ok); color: #fff; }
+  .tri button.on[data-v=not] { background: var(--bad); color: #fff; }
+  .dd .reset { grid-column: 1 / -1; }
+  .export .menu { position: absolute; left: 0; width: max-content; max-width: calc(100vw - 32px); top: calc(100% + 4px); z-index: 6; background: var(--card); border: 1px solid var(--line);
+    border-radius: 8px; padding: 10px; min-width: 210px; box-shadow: 0 6px 20px rgba(15,26,20,.18); display: flex; flex-direction: column; gap: 6px; }
+  .export .menu label { white-space: nowrap; }
+  .export .menu button { margin-top: 4px; background: var(--accent); color: #fff; border-color: var(--accent); }
+  .export .menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
+  #export-labels { display: flex; flex-direction: column; gap: 6px; }
+
+  /* окна: камера и справочник меток */
+  dialog.modal { width: min(620px, calc(100vw - 32px)); border: 1px solid var(--line); border-radius: 12px; padding: 20px; background: var(--card); color: var(--text); box-shadow: 0 16px 48px rgba(15,26,20,.25); }
+  dialog.modal::backdrop { background: rgba(15,26,20,.45); }
+  button.registry-close { color: #fff; background: #2563eb; border-color: #2563eb; flex-shrink: 0; }
+  button.registry-close:hover:not(:disabled) { background: #1d4ed8; border-color: #1d4ed8; }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+  .fields label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+  .fields .wide { grid-column: 1 / -1; }
+  .fields input, .fields textarea { width: 100%; color: var(--text); font-size: 14px; }
+  .form-error { color: var(--bad); font-size: 13px; min-height: 1.4em; margin: 10px 0 0; overflow-wrap: anywhere; }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+  .label-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto auto auto; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .label-row input[type=color] { width: 34px; height: 30px; padding: 2px; cursor: pointer; }
+  .label-row input[type=text] { width: 100%; }
+  .label-row label { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .label-row .used { font-size: 12px; color: var(--muted); white-space: nowrap; min-width: 56px; text-align: right; }
+  #label-add { border-bottom: 0; margin-top: 6px; }
+
+  #more { display: block; margin: 20px auto; }
+  #more[hidden] { display: none; }
+  #empty, #loading { color: var(--muted); text-align: center; padding: 40px; }
+  #load-error { text-align: center; padding: 40px; color: var(--bad); }
+  #load-error button { margin-left: 8px; }
+  #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 20; max-width: calc(100vw - 32px); background: #0f1a14; color: #fff; border-radius: 8px; padding: 8px 14px; font-size: 13px; }
+  #lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: none; align-items: center; justify-content: center; z-index: 10; cursor: zoom-out; flex-direction: column; gap: 8px; }
+  #lightbox img { max-width: 96vw; max-height: 86vh; }
+  #lb-cap { color: #fff; font-size: 15px; text-align: center; padding: 0 16px; }
+  #lb-cap .badge { font-size: 13px; }
+  @media (max-width: 600px) {
+    .export .menu { position: fixed; left: 16px; right: 16px; top: auto; width: auto; max-width: none; }
+    .dd .menu { position: fixed; left: 16px; right: 16px; top: auto; width: auto; max-width: none; grid-template-columns: 1fr auto; }
+    .hint { display: none; } input[type=search] { min-width: 0; flex: 1; }
+    .head-actions { margin-left: 0; }
+    .fields { grid-template-columns: 1fr; }
+    .label-row { grid-template-columns: 34px minmax(0, 1fr) auto; }
+    .label-row .used { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <h1>Учёт камер</h1>
+    <div class="row" id="stats"></div>
+    <span class="chip" id="progress" role="status" hidden></span>
+    <div class="head-actions">
+      <span class="chip" id="read-only" hidden title="Изменять камеры и метки может администратор">Только просмотр</span>
+      <button id="refresh-list">Обновить список</button>
+      <button id="manage-labels" class="edit-only">Метки</button>
+      <button id="add-camera" class="primary edit-only">+ Добавить камеру</button>
+    </div>
+  </div>
+  <div class="row">
+    <select id="f-cv" aria-label="Состояние HLS" hidden>
+      <option value="">HLS: все</option>
+      <option value="running">HLS: готов</option>
+      <option value="inactive">HLS: остановлен или не создан</option>
+      <option value="unknown">HLS: нет готового потока</option>
+    </select>
+    <select id="f-status" aria-label="Проверка кадра"><option value="">Проверка кадра: все</option></select>
+    <select id="f-module" aria-label="Модуль анализа" hidden><option value="">Модуль анализа: все</option></select>
+    <details class="dd" id="f-labels">
+      <summary>Метки: все ▾</summary>
+      <div class="menu" id="f-labels-menu"></div>
+    </details>
+    <select id="f-city" aria-label="Город / раздел источника"><option value="">Город / раздел: все</option></select>
+    <select id="f-src" style="max-width:230px" aria-label="Категория подборки" title="Тип объекта, который указал автор исходной таблицы камер"><option value="">Категория подборки: все</option></select>
+    <select id="f-codec" aria-label="Кодек" title="Кодек видеопотока (среди рабочих камер)"><option value="">Кодек: все</option></select>
+    <input type="search" id="f-q" placeholder="Поиск по адресу" aria-label="Поиск по адресу">
+    <label class="meta"><input type="checkbox" id="f-thumb"> только с превью</label>
+    <label class="meta"><input type="checkbox" id="f-review"> только спорные</label>
+    <details class="export" id="export">
+      <summary>⬇ Метаданные (CSV/XLSX) ▾</summary>
+      <div class="menu">
+        <div class="meta">Формат:
+          <label><input type="radio" name="fmt" value="xlsx" checked> Excel (для людей)</label>
+          <label><input type="radio" name="fmt" value="csv"> CSV (для скриптов)</label>
+        </div>
+        <hr>
+        <div id="export-labels"></div>
+        <button id="export-go">Скачать</button>
+        <hr>
+        <button id="export-view" title="С учётом всех фильтров галереи: статус, метки, город, поиск…">Скачать текущую выборку</button>
+      </div>
+    </details>
+    <button id="refresh-thumbs" class="edit-only" title="Снять новые кадры у камер по текущим фильтрам. Старое превью скрывается, если новый кадр получить не удалось.">↻ Обновить превью</button>
+    <span class="hint" id="hint"></span>
+  </div>
+</header>
+<main>
+  <div class="meta" id="found" style="margin-bottom:10px"></div>
+  <div class="grid" id="grid"></div>
+  <div id="empty" hidden></div>
+  <div id="loading">Загружаю камеры…</div>
+  <div id="load-error" hidden></div>
+  <button id="more" hidden>Показать ещё</button>
+</main>
+<div id="lightbox"><img alt=""><div id="lb-cap"></div></div>
+<div id="toast" role="status" hidden></div>
+
+<dialog id="camera-dialog" class="modal" aria-labelledby="camera-title">
+  <div class="modal-head"><h2 id="camera-title">Новая камера</h2><button class="registry-close" type="button" data-close>Закрыть</button></div>
+  <form id="camera-form" novalidate>
+    <div class="fields">
+      <label class="wide">Название или адрес *<input name="name" required maxlength="500"></label>
+      <label>Город / раздел источника<input name="city" list="cities"></label>
+      <label>Провайдер<input name="provider" list="providers"></label>
+      <label class="wide">Ссылка каталога (HLS, MJPEG, RTSP)<input name="stream_url" inputmode="url" placeholder="https://… или rtsp://…"></label>
+      <p class="wide small">Медиасервис преобразует RTSP и прямой HLS (.m3u8). MJPEG и embed-ссылки можно хранить в каталоге, но сбор JPEG/MP4 и анализ через Java для них недоступны.</p>
+      <label class="wide">Встраиваемый плеер<input name="embed_url" inputmode="url" placeholder="https://…"></label>
+      <label class="wide">Обновление ссылки (API провайдера)<input name="refresh_url" inputmode="url" placeholder="https://…"></label>
+      <label class="wide">Страница камеры<input name="source_page" inputmode="url" placeholder="https://…"></label>
+      <label>Широта<input name="lat" inputmode="decimal" placeholder="55.79"></label>
+      <label>Долгота<input name="lon" inputmode="decimal" placeholder="49.11"></label>
+      <label class="wide">Примечания<textarea name="notes" rows="2"></textarea></label>
+    </div>
+    <p class="form-error" id="camera-error" role="alert"></p>
+    <div class="modal-foot">
+      <button type="button" data-close>Отмена</button>
+      <button type="submit" class="primary" id="camera-save">Сохранить</button>
+    </div>
+  </form>
+  <datalist id="cities"></datalist>
+  <datalist id="providers"></datalist>
+</dialog>
+
+<dialog id="labels-dialog" class="modal" aria-labelledby="labels-title">
+  <div class="modal-head"><h2 id="labels-title">Метки камер</h2><button class="registry-close" type="button" data-close>Закрыть</button></div>
+  <p class="meta" style="margin:0 0 8px">Метка показывает, для чего подходит камера. «Только она» — метка не сочетается с другими, как «Не подходит».</p>
+  <div id="labels-list"></div>
+  <form id="label-add" class="label-row">
+    <input type="color" name="color" value="#39755a" aria-label="Цвет новой метки">
+    <input type="text" name="name" placeholder="Новая метка" maxlength="60" aria-label="Название новой метки">
+    <label><input type="checkbox" name="is_exclusive"> только она</label>
+    <span></span>
+    <button type="submit" class="primary">Добавить</button>
+  </form>
+  <p class="form-error" id="labels-error" role="alert"></p>
+</dialog>
+
+<script>
+const STATUS = { new: "не проверена", ok: "работает", token_expired: "протух токен", dead: "не отвечает", unsupported: "не поддерживается", error: "ошибка" };
+// Клавиши меток по порядку в справочнике: 5 занята «спорной», 0 сбрасывает метки
+const KEY_SLOTS = ["1", "2", "3", "4", "6", "7", "8", "9"];
+const PAGE = 60;
+const JSON_HEADERS = { "Content-Type": "application/json" };
+function newCameraRequestId() {
+  if (typeof globalThis.crypto.randomUUID === "function") return globalThis.crypto.randomUUID();
+  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  return Array.from(bytes, (value, index) =>
+    ([4, 6, 8, 10].includes(index) ? "-" : "") + value.toString(16).padStart(2, "0")).join("");
+}
+let items = [], total = 0, focus = -1, labels = [], cvEnabled = false, openMenu = null;
+let canEdit = false;  // без права admin.camera_registry.manage (например, у ревьюера) — только просмотр
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const labelById = id => labels.find(l => l.id === id);
+
+function toast(message) {
+  const el = $("#toast");
+  el.textContent = message; el.hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => el.hidden = true, 5000);
+}
+// Действия пользователя: ошибку показываем, а не теряем
+const act = fn => (...args) => fn(...args).catch(e => toast(e.message || String(e)));
+
+async function errorText(r) {
+  const { detail } = await r.json().catch(() => ({}));
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail) && detail[0]?.msg) return detail[0].msg.replace(/^Value error, /, "");
+  return "Ошибка сервера " + r.status;
+}
+
+// Вход общий с ParkTrack: страница лежит на том же адресе и берёт его токен.
+async function openSession() {
+  let token;
+  try { token = JSON.parse(localStorage.getItem("parktrack.session.v1") || "{}").accessToken; } catch { /* нет доступа к хранилищу */ }
+  if (!token) throw Object.assign(new Error("Войдите в ParkTrack"), { fatal: true });
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 12000);
+  try {
+    const r = await fetch("api/session", { method: "POST", credentials: "same-origin", headers: { Authorization: "Bearer " + token }, signal: ctrl.signal });
+    if (!r.ok) throw Object.assign(new Error(await errorText(r)), { fatal: r.status < 500 });
+  } catch (error) {
+    if (error.name === "AbortError") throw new Error("Проверка входа не завершилась за 12 секунд");
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Запрос к API с таймаутом и повторами: через туннель/медленную сеть отдельный запрос может «повиснуть».
+async function api(url, { timeout = 20000, ...opts } = {}, tries = 3) {
+  let renewed = false;
+  for (let attempt = 1; ; attempt++) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeout);
+    try {
+      const r = await fetch(url, { credentials: "same-origin", ...opts, signal: ctrl.signal });
+      if (r.status === 401 && !renewed) {  // cookie истекла: продлеваем и повторяем
+        renewed = true; attempt--;
+        await openSession();
+        continue;
+      }
+      if (!r.ok) throw Object.assign(new Error(await errorText(r)), { fatal: r.status < 500 });
+      return r.status === 204 ? null : await r.json();
+    } catch (e) {
+      const retriable = !e.fatal && (!opts.method || opts.method === "GET");
+      if (!retriable || attempt >= tries) {
+        throw Object.assign(new Error(e.name === "AbortError" ? "Сервер не ответил вовремя" : (e.message || String(e))), { fatal: e.fatal });
+      }
+      await new Promise(res => setTimeout(res, 1000 * attempt));
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+}
+
+function filters() {
+  const p = new URLSearchParams();
+  for (const [l, v] of Object.entries(labelFilter)) if (v) p.append(v, l);
+  for (const [id, key] of [["f-cv", "cv_status"], ["f-module", "module_code"], ["f-status", "status"], ["f-city", "city"], ["f-codec", "video_codec"], ["f-src", "source_type"], ["f-q", "q"]]) {
+    const v = $("#" + id).value.trim(); if (v) p.set(key, v);
+  }
+  if ($("#f-thumb").checked) p.set("with_thumb", "true");
+  if ($("#f-review").checked) p.set("needs_review", "true");
+  return p;
+}
+
+async function loadStats() {
+  const s = await api("api/stats");
+  const chips = [`Всего <b>${s.total}</b>`, `С превью: <b>${s.with_thumb}</b>`, `⚑ Спорных: <b>${s.needs_review}</b>`,
+    ...Object.entries(s.by_status).map(([k, v]) => `${STATUS[k] || esc(k)}: <b>${v}</b>`)];
+  $("#stats").innerHTML = chips.map(c => `<span class="chip">${c}</span>`).join("");
+  fillSelect("#f-status", s.by_status, STATUS);
+  lastCounts = s.by_label; renderLabelFilter(); renderExportLabels();
+  fillSelect("#f-city", s.by_city, {});
+  fillSelect("#f-codec", s.by_codec, { "?": "неизвестен" });
+  fillSelect("#f-src", s.by_source_type, Object.fromEntries(Object.keys(s.by_source_type).map(k => [k, "Категория: " + (k === "—" ? "не указан" : k)])), "-");
+  fillList("#cities", s.by_city); fillList("#providers", s.by_provider);
+}
+
+function fillSelect(sel, counts, names, nullValue = "") {
+  const el = $(sel);
+  const current = el.value;
+  const previous = el.selectedOptions[0]?.textContent;
+  const first = el.options[0].outerHTML;
+  el.innerHTML = first + Object.entries(counts).map(([k, v]) =>
+    `<option value="${esc(k === "—" ? nullValue : k)}">${esc(names[k] || k)} (${v})</option>`).join("");
+  if (current && !Array.from(el.options).some(option => option.value === current)) {
+    el.add(new Option((previous || current).replace(/ \(\d+\)$/, "") + " (0)", current));
+  }
+  el.value = current;
+}
+
+function fillList(sel, counts) {
+  $(sel).innerHTML = Object.keys(counts).filter(k => k !== "—").map(k => `<option value="${esc(k)}"></option>`).join("");
+}
+
+let loadSeq = 0;
+let loadedFilter = null;
+let listLoading = false;
+let catalogueActive = true;
+let catalogueReady = false;
+const checkingIds = new Set();
+
+async function load(mode = "reset", statusPoll = false) {
+  const seq = ++loadSeq;
+  const params = filters();
+  const key = params.toString();
+  if (key !== loadedFilter) mode = "reset";
+  const previousFocus = items[focus]?.id;
+  params.set("limit", mode === "refresh" ? Math.max(PAGE, items.length) : PAGE);
+  params.set("offset", mode === "more" ? items.length : 0);
+  params.set("include_cv", "false");
+  listLoading = true;
+  const refreshButton = $("#refresh-list"), moreButton = $("#more");
+  refreshButton.disabled = moreButton.disabled = true;
+  try {
+    const data = await api("api/cameras?" + params, { cache: "no-store" }, statusPoll ? 1 : 3);
+    if (seq !== loadSeq || (statusPoll && !pageVisible())) return;
+    if (statusPoll && data.total === total && data.items.length === items.length
+        && data.items.every((camera, i) => camera.id === items[i].id)) {
+      data.items.forEach((camera, i) => updateStreamBadge(items[i], camera.cv_status));
+      return;
+    }
+    total = data.total;
+    if (mode === "more") {
+      const ids = new Set(items.map(camera => camera.id));
+      items = items.concat(data.items.filter(camera => !ids.has(camera.id)));
+    } else {
+      items = data.items;
+    }
+    loadedFilter = key;
+    const nextFocus = mode === "reset" ? -1 : items.findIndex(camera => camera.id === previousFocus);
+    focus = nextFocus >= 0 ? nextFocus : items.length ? 0 : -1;
+    if (!items.some(camera => camera.id === openMenu)) openMenu = null;
+    render();
+    if (!params.has("cv_status")) void refreshStreamBadges();
+  } finally {
+    if (seq === loadSeq) {
+      listLoading = false;
+      refreshButton.disabled = moreButton.disabled = false;
+    }
+  }
+}
+
+async function loadModules() {
+  const modules = await api("api/analysis-modules");
+  const select = $("#f-module");
+  const previous = select.value;
+  select.replaceChildren(new Option("Модуль анализа: все", ""),
+    ...modules.map(module => new Option(module.name, module.code)));
+  if (modules.some(module => module.code === previous)) select.value = previous;
+  select.hidden = !modules.length;
+}
+
+// Отметка «что сказано в исходной таблице»: это гипотеза автора таблицы, а не наша проверенная разметка.
+function srcBadge(t) {
+  if (!t || /кандидат/i.test(t)) return "";
+  const short = /парков/i.test(t) ? "парковка" : /останов|вокзал/i.test(t) ? "остановка"
+    : /дорож|перекр/i.test(t) ? "дорога" : t.toLowerCase();
+  return `<span class="badge src" title="В исходной таблице: «${esc(t)}». Это пометка автора таблицы, её стоит проверить">📋 в таблице: ${esc(short)}</span>`;
+}
+
+function cvBadge(c) {
+  if (!cvEnabled) return "";
+  const labels = {RUNNING: "HLS готов", STOPPED: "HLS остановлен",
+    NOT_REGISTERED: "HLS не создан", UNKNOWN: "HLS не готов"};
+  const state = Object.hasOwn(labels, c.cv_status) ? c.cv_status : "UNKNOWN";
+  return `<span data-stream-badge class="badge cv cv-${state.toLowerCase()}" title="Выходной поток Java · ${state}">${labels[state]}</span>`;
+}
+
+function labelMenu(c, i) {
+  const chosen = c.label_ids.map(labelById).filter(Boolean);
+  const open = openMenu === c.id;
+  const dots = chosen.map(l => `<span class="dot" style="background:${esc(l.color)}"></span>`).join("");
+  const text = chosen.length
+    ? `<span class="text">${chosen.map(l => esc(l.name)).join(", ")}</span>`
+    : `<span class="text empty">${canEdit ? "Выбрать метки" : "Без меток"}</span>`;
+  if (!canEdit) return `<div class="label-dd"><div class="label-toggle static">${dots}${text}</div></div>`;
+  const options = !open ? "" : `<div class="label-menu" role="menu">
+    ${labels.map((l, n) => {
+      const on = c.label_ids.includes(l.id);
+      return `<button type="button" role="menuitemcheckbox" aria-checked="${on}" data-toggle="${i}" data-label-id="${l.id}">
+        <span class="check">${on ? "✓" : ""}</span><span class="dot" style="background:${esc(l.color)}"></span>
+        <span class="opt-name">${esc(l.name)}</span>${KEY_SLOTS[n] ? `<kbd>${KEY_SLOTS[n]}</kbd>` : ""}</button>`;
+    }).join("")}
+    <button type="button" class="manage" data-manage-labels>Настроить метки…</button>
+  </div>`;
+  return `<div class="label-dd">
+    <button type="button" class="label-toggle" data-menu="${c.id}" aria-haspopup="menu" aria-expanded="${open}">${dots}${text}<span aria-hidden="true">▾</span></button>
+    ${options}
+  </div>`;
+}
+
+function card(c, i) {
+  const img = c.thumb
+    ? `<img loading="lazy" decoding="async" src="${esc(c.thumb_small || c.thumb)}" alt="">`
+    : `<span>${c.status === "new" ? "Ещё не проверена" : "Нет кадра"}</span>`;
+  const checked = c.checked_at ? new Date(c.checked_at).toLocaleString() : "не было";
+  const captured = c.thumbnail_at ? new Date(c.thumbnail_at).toLocaleString() : null;
+  const checking = checkingIds.has(c.id);
+  const frameStatus = c.status === "ok" && !c.thumb ? "new" : c.status;
+  const meta = [c.city, c.provider].filter(Boolean).map(esc).join(" · ");
+  const src = srcBadge(c.source_type);
+  const fmt = [c.stream_format, c.video_codec !== c.stream_format ? c.video_codec : "", c.resolution, c.fps ? `${c.fps} к/с` : "",
+    c.bitrate_kbps ? `${(c.bitrate_kbps / 1000).toFixed(1)} Мбит/с` : "", c.audio_codec ? `звук ${c.audio_codec}` : ""]
+    .filter(Boolean).map(esc).join(" · ");
+  const first = labelById(c.label_ids[0]);
+  const classes = ["card", i === focus ? "focus" : "", openMenu === c.id ? "menu-open" : "", first?.is_exclusive ? "dim" : ""].join(" ");
+  const border = first && !first.is_exclusive ? ` style="border-color:${esc(first.color)}"` : "";
+  return `<div class="${classes}" data-i="${i}" data-camera-id="${c.id}"${border}>
+    <div class="card-front">
+    <div class="thumb" data-zoom="${i}" title="${captured ? esc("Превью сохранено: " + captured) : "Кадр отсутствует"}">${img}</div>
+    ${canEdit ? `<button type="button" class="card-refresh edit-only" data-check="${c.id}"
+      aria-label="Перепроверить камеру" title="${checking ? "Идёт проверка" : "Перепроверить камеру"}"
+      ${checking ? 'disabled aria-busy="true"' : ''}>${checking ? "…" : "↻"}</button>` : ""}
+    <button type="button" class="card-map-open" data-map="${c.id}" aria-label="Показать камеру на карте" title="Показать камеру на карте">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6zm6-3v15m6-12v15"/>
+      </svg>
+    </button>
+    <div class="body">
+      <div><span class="badge s-${esc(frameStatus)}" title="${esc("Последняя проверка кадра: " + checked)}">Кадр: ${c.status === "ok" ? (c.thumb ? "получен" : "нет нового") : STATUS[c.status] || esc(c.status)}</span>${c.needs_review ? `<span class="badge review">⚑ спорная</span>` : ""}${src}${cvBadge(c)}<span class="meta">#${c.id}</span></div>
+      <div class="name">${esc(c.name)}</div>
+      <div class="meta">${meta}</div>
+      ${fmt ? `<div class="fmt" title="Формат видеопотока камеры">${fmt}</div>` : ""}
+      ${c.last_error && c.status !== "ok" ? `<div class="err">${esc(c.last_error)}</div>` : ""}
+      <div class="links">
+        ${/^https?:\/\//i.test(c.source_page || "") ? `<a href="${esc(c.source_page)}" target="_blank" rel="noopener">источник ↗</a>` : ""}
+        <button data-modules="${c.id}">Модули анализа</button>
+        ${canEdit ? `<button data-training="${c.id}">Материалы для обучения</button>` : ""}
+        ${cvEnabled ? `<button data-cv="${c.id}">Просмотр и HLS-ссылка</button>` : ""}
+        <button class="edit-only" data-edit="${i}">изменить</button>
+        <button class="danger edit-only" data-delete="${i}">удалить</button>
+      </div>
+    </div>
+    <div class="actions">
+      ${labelMenu(c, i)}
+      <button class="review edit-only ${c.needs_review ? "on" : ""}" data-review="${i}" title="Требует дополнительной проверки (клавиша 5)">⚑ Требует дополнительной проверки</button>
+    </div>
+    </div>
+  </div>`;
+}
+
+let openMap = null;
+
+function attachCardMap() {
+  if (!openMap) return;
+  const card = document.querySelector(`[data-camera-id="${openMap.id}"]`);
+  if (!card) {
+    closeCardMap();
+    return;
+  }
+  card.classList.add("map-open");
+  card.querySelector(".card-front").inert = true;
+  if (openMap.face.parentElement !== card) card.append(openMap.face);
+}
+
+function closeCardMap(restoreFocus = false) {
+  if (!openMap) return;
+  const { id, face } = openMap;
+  const card = face.parentElement;
+  openMap = null;
+  face.remove();
+  if (card) {
+    card.classList.remove("map-open");
+    card.querySelector(".card-front").inert = false;
+    if (restoreFocus) card.querySelector("[data-map]")?.focus({ preventScroll: true });
+  }
+  window.parent.postMessage({ type: "registry-map", id: null }, location.origin);
+}
+
+function openCardMap(id) {
+  const camera = items.find(value => value.id === id);
+  if (!camera || openMap?.id === id) return;
+  closeCardMap();
+  const face = document.createElement("div");
+  face.className = "card-map-face";
+  face.innerHTML = '<div id="registry-card-map"></div><button type="button" class="card-map-back">К карточке</button>';
+  const host = face.querySelector("#registry-card-map");
+  host.dataset.cameraId = String(id);
+  const selection = { id, face };
+  openMap = selection;
+  face.querySelector("button").onclick = () => closeCardMap(true);
+  host.addEventListener("registry-map-save", async event => {
+    event.preventDefault();
+    const { point, resolve, reject } = event.detail;
+    if (openMap !== selection || !canEdit) {
+      reject(new Error("Сохранение точки недоступно."));
+      return;
+    }
+    try {
+      const [lat, lon] = point;
+      const saved = await api(`api/cameras/${id}`, { method: "PATCH", headers: JSON_HEADERS,
+        body: JSON.stringify({ lat, lon }) });
+      updateVisibleCamera(id, saved);
+      resolve([saved.lat, saved.lon]);
+    } catch (error) {
+      reject(error);
+    }
+  });
+  attachCardMap();
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    face.animate([
+      { transform: "perspective(650px) rotateY(-80deg)", opacity: 0 },
+      { transform: "perspective(650px) rotateY(0deg)", opacity: 1 }
+    ], { duration: 180, easing: "ease-out" });
+  }
+  face.querySelector("button").focus({ preventScroll: true });
+  window.parent.postMessage({ type: "registry-map", id, lat: camera.lat, lon: camera.lon }, location.origin);
+}
+
+function render() {
+  $("#grid").innerHTML = items.map(card).join("");
+  attachCardMap();
+  const nothing = !items.length;
+  $("#empty").hidden = !nothing;
+  $("#empty").textContent = [...filters().keys()].length ? "Ничего не найдено"
+    : canEdit ? "Камер пока нет. Добавьте первую кнопкой «+ Добавить камеру»." : "Камер пока нет.";
+  $("#found").textContent = `Найдено камер: ${total}` + (items.length < total ? ` (показано ${items.length})` : "");
+  $("#more").hidden = items.length >= total;
+  $("#more").textContent = `Показать ещё (${total - items.length})`;
+}
+
+function refreshCard(i) {
+  const el = document.querySelector(`.card[data-i="${i}"]`);
+  if (el) {
+    el.outerHTML = card(items[i], i);
+    if (items[i].id === openMap?.id) attachCardMap();
+  }
+}
+
+function setFocus(i) {
+  if (i < 0 || i >= items.length) return;
+  if ($("#lightbox").style.display === "flex") zoom(i);  // в режиме увеличения листаем кадры
+  const prev = focus; focus = i;
+  if (prev >= 0) refreshCard(prev);
+  refreshCard(i);
+  const el = document.querySelector(`.card[data-i="${i}"]`);
+  if (el) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+function setMenu(cameraId) {
+  const previous = openMenu;
+  openMenu = cameraId;
+  items.forEach((c, i) => { if (c.id === previous || c.id === cameraId) refreshCard(i); });
+}
+
+// Обычные метки можно сочетать; исключающая («Не подходит») сбрасывает остальные.
+function nextLabels(cur, id) {
+  if (labelById(id)?.is_exclusive) return cur.includes(id) ? [] : [id];
+  const set = new Set(cur.filter(l => !labelById(l)?.is_exclusive));
+  set.has(id) ? set.delete(id) : set.add(id);
+  return [...set];
+}
+
+function updateVisibleCamera(id, saved) {
+  const index = items.findIndex(camera => camera.id === id);
+  if (index < 0) return;
+  items[index] = { ...items[index], ...saved };
+  refreshCard(index);
+  if ($("#lightbox").style.display === "flex" && index === focus) zoom(index);
+}
+
+async function saveLabels(i, ids) {
+  const id = items[i].id;
+  const saved = await api(`api/cameras/${id}`, { method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify({ label_ids: ids }) });
+  updateVisibleCamera(id, saved);
+  loadStats().catch(() => {});
+}
+
+async function toggleReview(i) {
+  const c = items[i];
+  const saved = await api(`api/cameras/${c.id}`, { method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify({ needs_review: !c.needs_review }) });
+  updateVisibleCamera(c.id, saved);
+  loadStats().catch(() => {});
+}
+
+async function recheck(id, btn) {
+  if (checkingIds.has(id)) return;
+  checkingIds.add(id);
+  btn.textContent = "…";
+  btn.disabled = true;
+  btn.setAttribute("aria-busy", "true");
+  try {
+    const saved = await api(`api/cameras/${id}/check`, { method: "POST", timeout: 90000 });
+    updateVisibleCamera(id, saved);
+    if (saved.preview_changed) toast("Превью обновлено.");
+    else if (saved.status === "ok") toast("Источник вернул тот же кадр. Нового превью нет.");
+    else toast(saved.last_error || "Новый кадр недоступен.");
+    loadStats().catch(() => {});
+    void refreshStreamBadges();
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    checkingIds.delete(id);
+    const current = document.querySelector(`[data-check="${id}"]`);
+    if (current) {
+      current.disabled = false;
+      current.textContent = "↻";
+      current.title = "Перепроверить камеру";
+      current.removeAttribute("aria-busy");
+    }
+  }
+}
+
+async function removeCamera(i) {
+  const c = items[i];
+  if (!confirm(`Удалить камеру «${c.name}»? Её метки и связи тоже будут удалены.`)) return;
+  await api(`api/cameras/${c.id}`, { method: "DELETE" });
+  const index = items.findIndex(camera => camera.id === c.id);
+  if (index < 0) return;
+  items.splice(index, 1); total--;
+  if (focus >= items.length) focus = items.length - 1;
+  render(); loadStats().catch(() => {});
+}
+
+function zoom(i) {
+  if (!items[i] || !items[i].thumb) return;
+  const c = items[i];
+  $("#lightbox img").src = c.thumb;
+  const chosen = c.label_ids.map(labelById).filter(Boolean);
+  const tags = chosen.length
+    ? chosen.map(l => `<span class="badge" style="background:${esc(l.color)}">${esc(l.name)}</span>`).join("")
+    : `<span class="badge s-new">без меток</span>`;
+  const flag = c.needs_review ? ` <span class="badge review">⚑ спорная</span>` : "";
+  $("#lb-cap").innerHTML = `#${c.id} ${esc(c.name)} &nbsp; ${tags}${flag}`;
+  $("#lightbox").style.display = "flex";
+}
+
+function forwardCameraAction(target, send) {
+  const button = target.closest('[data-training], [data-modules]');
+  if (!button) return false;
+  const modules = button.hasAttribute('data-modules');
+  send({
+    type: modules ? 'registry-modules' : 'registry-training',
+    id: Number(modules ? button.dataset.modules : button.dataset.training),
+    title: button.closest('.card').querySelector('.name').textContent
+  });
+  return true;
+}
+
+document.addEventListener("click", e => {
+  if (e.target.closest(".card-map-face")) return;
+  const mapButton = e.target.closest("[data-map]");
+  if (mapButton) {
+    if (openMenu !== null) setMenu(null);
+    return openCardMap(Number(mapButton.dataset.map));
+  }
+  if (forwardCameraAction(e.target, message => window.parent.postMessage(message, location.origin))) return;
+  if (e.target.closest("[data-cv]")) return;
+  const menuButton = e.target.closest("[data-menu]");
+  if (menuButton) {
+    const id = +menuButton.dataset.menu;
+    return setMenu(openMenu === id ? null : id);
+  }
+  const option = e.target.closest("[data-toggle]");
+  if (option) {
+    const i = +option.dataset.toggle;
+    return act(saveLabels)(i, nextLabels(items[i].label_ids, +option.dataset.labelId));
+  }
+  if (e.target.closest("[data-manage-labels]")) { setMenu(null); return openLabelsDialog(); }
+  if (openMenu !== null) setMenu(null);
+  const t = e.target.closest("[data-review],[data-check],[data-edit],[data-delete],[data-zoom],.card");
+  if (!t) return;
+  if (t.dataset.review !== undefined) return act(toggleReview)(+t.dataset.review);
+  if (t.dataset.check !== undefined) return recheck(+t.dataset.check, t);
+  if (t.dataset.edit !== undefined) return openCameraDialog(items[+t.dataset.edit]);
+  if (t.dataset.delete !== undefined) return act(removeCamera)(+t.dataset.delete);
+  if (t.dataset.zoom !== undefined) { setFocus(+t.dataset.zoom); return zoom(+t.dataset.zoom); }
+  if (t.classList.contains("card")) setFocus(+t.dataset.i);
+});
+$("#lightbox").addEventListener("click", () => $("#lightbox").style.display = "none");
+
+document.addEventListener("keydown", e => {
+  if (document.querySelector("dialog[open]")) return;
+  if (e.target.matches("input, select, textarea")) return;
+  const lb = $("#lightbox").style.display === "flex";
+  if (openMap && e.key === "Escape" && !lb && openMenu === null) {
+    closeCardMap(true);
+    e.preventDefault();
+    return;
+  }
+  if (e.target.closest(".card-map-face")) return;
+  if (e.key === "Escape" && openMenu !== null) return setMenu(null);
+  if (e.key === "Escape" || (lb && e.key === " ")) { $("#lightbox").style.display = "none"; e.preventDefault(); return; }
+  if (e.key === "ArrowRight" || e.key === "j") setFocus(focus + 1);
+  else if (e.key === "ArrowLeft" || e.key === "k") setFocus(focus - 1);
+  else if (e.key === " " && !e.target.matches("button")) { zoom(focus); e.preventDefault(); }
+  else if (e.key === "Enter" && !e.target.matches("button, a, summary")) setFocus(focus + 1);
+  else if (focus < 0 || !canEdit) return;
+  else if (e.key === "5") act(toggleReview)(focus);
+  else if (e.key === "0") { act(saveLabels)(focus, []); setFocus(Math.min(focus + 1, items.length - 1)); }
+  else if (KEY_SLOTS.includes(e.key)) {
+    // обычная метка переключается и остаётся на камере (можно поставить несколько);
+    // исключающая («не подходит») сразу переходит к следующей
+    const label = labels[KEY_SLOTS.indexOf(e.key)];
+    if (!label) return;
+    act(saveLabels)(focus, nextLabels(items[focus].label_ids, label.id));
+    if (label.is_exclusive) setFocus(Math.min(focus + 1, items.length - 1));
+  }
+});
+
+let timer;
+for (const id of ["f-cv", "f-module", "f-status", "f-city", "f-src", "f-codec", "f-thumb", "f-review"]) $("#" + id).addEventListener("change", () => act(load)());
+$("#f-q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(act(load), 300); });
+$("#more").addEventListener("click", act(() => load("more")));
+$("#refresh-list").addEventListener("click", act(async () => {
+  await Promise.all([load("refresh"), loadStats(), loadModules()]);
+}));
+
+// ---- справочник меток ----
+async function loadLabels() {
+  labels = await api("api/labels");
+  for (const key of Object.keys(labelFilter)) if (key !== "unset" && !labelById(+key)) delete labelFilter[key];
+  for (const l of labels) labelFilter[l.id] ??= "";
+  exportChoice = new Set([...exportChoice].filter(id => labelById(id)));
+  if (!exportReady && labels.length) { exportChoice.add(labels[0].id); exportReady = true; }
+  renderLabelFilter(); renderExportLabels();
+  const keys = labels.map((l, n) => KEY_SLOTS[n] && `${KEY_SLOTS[n]} ${l.name.toLowerCase()}`).filter(Boolean).join(" · ");
+  $("#hint").textContent = canEdit
+    ? `← → / Enter выбор · ${keys} (можно несколько) · 5 спорная · 0 сброс · Пробел — увеличить`
+    : "← → / Enter выбор · Пробел — увеличить";
+}
+
+function renderLabelsDialog() {
+  $("#labels-list").innerHTML = labels.map(l => `<div class="label-row" data-label="${l.id}">
+    <input type="color" value="${esc(l.color)}" data-field="color" aria-label="Цвет метки ${esc(l.name)}">
+    <input type="text" value="${esc(l.name)}" maxlength="60" data-field="name" aria-label="Название метки">
+    <label><input type="checkbox" data-field="is_exclusive" ${l.is_exclusive ? "checked" : ""}> только она</label>
+    <span class="used">${l.cameras} кам.</span>
+    <button type="button" data-remove-label="${l.id}">Удалить</button>
+  </div>`).join("");
+}
+
+function openLabelsDialog() {
+  $("#labels-error").textContent = "";
+  renderLabelsDialog();
+  $("#labels-dialog").showModal();
+}
+
+// После правки справочника перерисовываем всё, где показаны метки
+async function afterLabelsChange() {
+  await loadLabels();
+  renderLabelsDialog();
+  render();
+  loadStats().catch(() => {});
+}
+
+$("#manage-labels").addEventListener("click", act(async () => { await loadLabels(); openLabelsDialog(); }));
+$("#labels-list").addEventListener("change", async e => {
+  const row = e.target.closest("[data-label]"); if (!row) return;
+  const field = f => row.querySelector(`[data-field=${f}]`);
+  $("#labels-error").textContent = "";
+  try {
+    await api(`api/labels/${row.dataset.label}`, { method: "PUT", headers: JSON_HEADERS, body: JSON.stringify({
+      name: field("name").value, color: field("color").value, is_exclusive: field("is_exclusive").checked }) });
+    await afterLabelsChange();
+  } catch (err) {
+    $("#labels-error").textContent = err.message;
+    renderLabelsDialog();  // возвращаем сохранённые значения
+  }
+});
+$("#labels-list").addEventListener("click", async e => {
+  const b = e.target.closest("[data-remove-label]"); if (!b) return;
+  const l = labelById(+b.dataset.removeLabel);
+  const used = l.cameras ? ` Она снимется с камер: ${l.cameras}.` : "";
+  if (!confirm(`Удалить метку «${l.name}»?${used}`)) return;
+  $("#labels-error").textContent = "";
+  try {
+    await api(`api/labels/${l.id}`, { method: "DELETE" });
+    items.forEach(c => c.label_ids = c.label_ids.filter(id => id !== l.id));
+    await afterLabelsChange();
+    act(load)();
+  } catch (err) { $("#labels-error").textContent = err.message; }
+});
+$("#label-add").addEventListener("submit", async e => {
+  e.preventDefault();
+  const form = e.target;
+  $("#labels-error").textContent = "";
+  try {
+    await api("api/labels", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({
+      name: form.elements.name.value, color: form.elements.color.value, is_exclusive: form.elements.is_exclusive.checked }) });
+    form.elements.name.value = ""; form.elements.is_exclusive.checked = false;
+    await afterLabelsChange();
+    form.elements.name.focus();
+  } catch (err) { $("#labels-error").textContent = err.message; }
+});
+
+// ---- добавление и редактирование камеры ----
+let editing = null;
+function openCameraDialog(camera = null) {
+  editing = camera;
+  $("#camera-title").textContent = camera ? `Камера #${camera.id}` : "Новая камера";
+  $("#camera-error").textContent = "";
+  const form = $("#camera-form");
+  for (const input of form.elements) if (input.name) input.value = camera?.[input.name] ?? "";
+  $("#camera-dialog").showModal();
+  form.elements.name.focus();
+}
+
+function cameraPayload(form) {
+  const data = {};
+  for (const input of form.elements) if (input.name) data[input.name] = input.value.trim() || null;
+  for (const key of ["lat", "lon"]) {
+    if (data[key] === null) continue;
+    data[key] = Number(data[key].replace(",", "."));
+    if (!Number.isFinite(data[key])) throw new Error("Координаты должны быть числами, например 55.79");
+  }
+  if (!data.name) throw new Error("Укажите название камеры");
+  if (!data.stream_url && !data.embed_url) throw new Error("Нужна ссылка на поток или на плеер");
+  return data;
+}
+
+// Новые камеры и камеры с другой ссылкой проверяем сразу, не дожидаясь перезапуска сервиса
+function checkPending() {
+  api("api/check", { method: "POST" }).then(job => {
+    if (job.run_id) progressEpoch++;
+    void pollCheck();
+  }).catch(() => {});
+}
+
+$("#add-camera").addEventListener("click", () => openCameraDialog());
+$("#camera-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const save = $("#camera-save");
+  $("#camera-error").textContent = "";
+  save.disabled = true;
+  try {
+    const body = JSON.stringify({...cameraPayload(e.target), request_id: cameraCreateRequestId});
+    if (editing) {
+      const saved = await api(`api/cameras/${editing.id}`, { method: "PUT", headers: JSON_HEADERS, body });
+      const i = items.findIndex(c => c.id === saved.id);
+      if (i >= 0) { items[i] = saved; refreshCard(i); }
+    } else {
+      await api("api/cameras", { method: "POST", headers: JSON_HEADERS, body });
+      cameraCreateRequestId = newCameraRequestId();
+      await load();
+    }
+    $("#camera-dialog").close();
+    loadStats().catch(() => {});
+    checkPending();
+  } catch (err) {
+    $("#camera-error").textContent = err.message;
+  } finally {
+    save.disabled = false;
+  }
+});
+document.querySelectorAll("dialog [data-close]").forEach(b => b.addEventListener("click", () => b.closest("dialog").close()));
+
+// ---- фильтр по меткам: для каждой метки «любая / есть / нет» ----
+// пример: парковка=есть, остановка=есть, перекрёсток=нет
+const labelFilter = { unset: "" };
+let lastCounts = {};
+function labelName(key) { return key === "unset" ? "Без меток" : labelById(+key)?.name ?? ""; }
+function renderLabelFilter() {
+  const tri = l => `<span class="tri">${[["", "любая"], ["has", "есть"], ["not", "нет"]].map(([v, t]) =>
+    `<button data-l="${l}" data-v="${v}" class="${labelFilter[l] === v ? "on" : ""}">${t}</button>`).join("")}</span>`;
+  const keys = [...labels.map(l => String(l.id)), "unset"];
+  $("#f-labels-menu").innerHTML = keys.map(l =>
+    `<span>${esc(labelName(l))} <span class="meta">(${lastCounts[l] || 0})</span></span>${tri(l)}`).join("")
+    + `<button class="reset" id="f-labels-reset">Сбросить</button>`;
+  const parts = keys.filter(l => labelFilter[l]).map(l => (labelFilter[l] === "has" ? "+" : "−") + labelName(l).toLowerCase());
+  $("#f-labels summary").textContent = "Метки: " + (parts.length ? parts.join(" ") : "все") + " ▾";
+  $("#f-labels summary").title = parts.join(", ");
+}
+$("#f-labels-menu").addEventListener("click", e => {
+  e.stopPropagation();  // меню перерисовывается, а кнопка «пропадает» — не даём закрыть его как «клик снаружи»
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.id === "f-labels-reset") Object.keys(labelFilter).forEach(l => labelFilter[l] = "");
+  else labelFilter[b.dataset.l] = b.dataset.v;
+  renderLabelFilter(); act(load)();
+});
+document.addEventListener("click", e => { if (!e.target.closest("#f-labels")) $("#f-labels").open = false; });
+
+// ---- выпадающие меню не должны вылезать за край экрана ----
+for (const dd of document.querySelectorAll("#export, #f-labels")) {
+  dd.addEventListener("toggle", () => {
+    if (!dd.open) return;
+    const m = dd.querySelector(".menu");
+    m.style.left = ""; m.style.right = "";
+    if (getComputedStyle(m).position === "fixed") return;  // телефон: меню во всю ширину
+    const r = m.getBoundingClientRect();
+    if (r.right > window.innerWidth - 8) { m.style.left = "auto"; m.style.right = "0px"; }
+    if (m.getBoundingClientRect().left < 8) { m.style.right = "auto"; m.style.left = (8 - dd.getBoundingClientRect().left) + "px"; }
+  });
+}
+
+// ---- выгрузка по выбранным меткам ----
+let exportChoice = new Set(), exportReady = false;
+function renderExportLabels() {
+  $("#export-labels").innerHTML = labels.map(l =>
+    `<label><input type="checkbox" value="${l.id}" ${exportChoice.has(l.id) ? "checked" : ""}> ${esc(l.name)} <span class="meta">(${lastCounts[l.id] || 0})</span></label>`).join("");
+  $("#export-go").disabled = exportChoice.size === 0;
+}
+const exportFmt = () => document.querySelector("#export input[name=fmt]:checked").value;
+$("#export-labels").addEventListener("change", e => {
+  const id = +e.target.value;
+  e.target.checked ? exportChoice.add(id) : exportChoice.delete(id);
+  $("#export-go").disabled = exportChoice.size === 0;
+});
+$("#export-go").addEventListener("click", () => {
+  const p = new URLSearchParams(); exportChoice.forEach(id => p.append("label", id));
+  p.set("fmt", exportFmt());
+  location.href = "api/export.csv?" + p;
+  $("#export").open = false;
+});
+$("#export-view").addEventListener("click", () => {
+  const p = filters(); p.set("fmt", exportFmt());
+  location.href = "api/export_filtered.csv?" + p;
+  $("#export").open = false;
+});
+document.addEventListener("click", e => { if (!e.target.closest("#export")) $("#export").open = false; });
+
+// ---- фоновая проверка / обновление превью: прогресс и подгрузка новых кадров ----
+let pollTimer = null;
+let progressClearTimer = null;
+let pollInFlight = false;
+let progressEpoch = 0;
+let reportedRun = null;
+let previewChangesPending = false;
+let badgeInFlight = false;
+let statusTimer = null;
+
+function pageVisible() {
+  return catalogueActive && !document.hidden;
+}
+
+async function pollCheck() {
+  clearTimeout(pollTimer);
+  if (!pageVisible() || pollInFlight) return;
+  pollInFlight = true;
+  const epoch = progressEpoch;
+  let interval = 30000;
+  try {
+    const state = await api("api/check/status", { cache: "no-store" }, 1);
+    if (!pageVisible() || epoch !== progressEpoch) return;
+    const progress = $("#progress");
+    $("#refresh-thumbs").disabled = state.running;
+    if (state.running) {
+      clearTimeout(progressClearTimer);
+      interval = 4000;
+      const what = state.mode === "refresh" ? "Обновление превью" : "Проверка камер";
+      progress.hidden = false;
+      progress.textContent = state.phase === "retry"
+        ? `Повторное получение кадров: ${state.retry_done} / ${state.retry_total} · не обновлено: ${state.failed}`
+        : `${what}: ${state.done} / ${state.total} · не обновлено: ${state.failed}`;
+    } else if (state.run_id && state.run_id !== reportedRun) {
+      reportedRun = state.run_id;
+      progress.hidden = false;
+      progress.textContent = `Кадров получено: ${state.total - state.failed} из ${state.total} · не обновлено: ${state.failed}`;
+      progressClearTimer = setTimeout(() => { progress.hidden = true; }, 15000);
+      previewChangesPending = true;
+      loadStats().catch(() => {});
+    }
+    if (previewChangesPending) {
+      if (!listLoading && openMenu === null) {
+        await load("refresh");
+        previewChangesPending = false;
+      } else {
+        interval = 4000;
+      }
+    }
+  } catch {
+    interval = 10000;
+  } finally {
+    pollInFlight = false;
+    if (pageVisible()) pollTimer = setTimeout(pollCheck, epoch === progressEpoch ? interval : 0);
+  }
+}
+
+$("#refresh-thumbs").addEventListener("click", async () => {
+  const button = $("#refresh-thumbs"), progress = $("#progress");
+  button.disabled = true;
+  try {
+    const job = await api("api/refresh_thumbs?" + filters(), { method: "POST" });
+    clearTimeout(progressClearTimer);
+    progress.hidden = false;
+    if (!job.queued) {
+      button.disabled = false;
+      progress.textContent = "В выборке нет камер";
+      return;
+    }
+    progressEpoch++;
+    progress.textContent = `Обновление превью: 0 / ${job.queued}`;
+  } catch (e) {
+    button.disabled = false;
+    toast(e.message);
+  }
+  void pollCheck();
+});
+
+function updateStreamBadge(camera, state) {
+  if (camera.cv_status === state) return;
+  camera.cv_status = state;
+  const badge = document.querySelector(`[data-camera-id="${camera.id}"] [data-stream-badge]`);
+  if (badge) badge.outerHTML = cvBadge(camera);
+}
+
+async function refreshStreamBadges() {
+  if (!cvEnabled || badgeInFlight || !pageVisible() || !items.length) return;
+  badgeInFlight = true;
+  const seq = loadSeq;
+  const snapshot = items.map(camera => camera.id);
+  try {
+    for (let i = 0; i < snapshot.length; i += PAGE) {
+      if (seq !== loadSeq || !pageVisible()) return;
+      const ids = snapshot.slice(i, i + PAGE);
+      const query = new URLSearchParams(ids.map(id => ["ids", id]));
+      let states;
+      try {
+        states = await api("api/stream-status?" + query, { cache: "no-store", timeout: 20000 }, 1);
+      } catch {
+        states = {};
+      }
+      if (seq !== loadSeq || !pageVisible()) return;
+      const selected = new Set(ids);
+      for (const camera of items) {
+        if (!selected.has(camera.id)) continue;
+        updateStreamBadge(camera, states[camera.id] || "UNKNOWN");
+      }
+    }
+  } finally {
+    badgeInFlight = false;
+  }
+}
+
+async function refreshStreamStatus() {
+  if (!cvEnabled || !pageVisible()) return;
+  if (!filters().has("cv_status")) {
+    await refreshStreamBadges();
+  } else if (!listLoading && openMenu === null) {
+    // Refresh membership as cameras recover, including when the filtered list is empty.
+    try { await load("refresh", true); } catch { /* keep the last successful filter results */ }
+  }
+}
+
+function scheduleStreamRefresh() {
+  clearTimeout(statusTimer);
+  if (!cvEnabled || !pageVisible()) return;
+  statusTimer = setTimeout(async () => {
+    await refreshStreamStatus();
+    scheduleStreamRefresh();
+  }, 15000);
+}
+
+function onVisibilityChange() {
+  clearTimeout(pollTimer);
+  clearTimeout(statusTimer);
+  if (!catalogueReady || !pageVisible()) return;
+  void pollCheck();
+  void refreshStreamStatus();
+  scheduleStreamRefresh();
+}
+
+function enableCv() {
+  $("#f-cv").hidden = false;
+  const script = document.createElement("script");
+  script.src = "cv-ui.js";
+  document.body.append(script);
+  document.addEventListener("cv-status-changed", refreshStreamStatus);
+}
+
+document.addEventListener("visibilitychange", onVisibilityChange);
+window.addEventListener("message", event => {
+  if (event.origin !== location.origin || event.source !== window.parent) return;
+  if (event.data?.type === "registry-visibility" && typeof event.data.active === "boolean") {
+    catalogueActive = event.data.active;
+    if (!catalogueActive) {
+      closeCardMap();
+      document.querySelectorAll("dialog[open]").forEach(dialog => dialog.close());
+    }
+    onVisibilityChange();
+  }
+  if (event.data?.type === "registry-modules-changed" && catalogueReady && catalogueActive) {
+    act(async () => { await Promise.all([load("refresh"), loadModules()]); })();
+  }
+});
+
+// Первая загрузка: статистика и карточки грузятся независимо; при ошибке — понятное сообщение и повтор.
+let cameraCreateRequestId;
+
+async function boot() {
+  $("#load-error").hidden = true;
+  try {
+    cameraCreateRequestId ||= newCameraRequestId();
+    await openSession();
+    const config = await api("api/config");
+    canEdit = Boolean(config.can_edit);
+    document.body.classList.toggle("read-only", !canEdit);
+    $("#read-only").hidden = canEdit;
+    if (config.cv_enabled && !cvEnabled) { cvEnabled = true; enableCv(); }
+    loadModules().catch(() => {});
+    loadStats().catch(() => {});
+    await Promise.all([loadLabels().then(() => { if (items.length) render(); }), load()]);
+    $("#loading").hidden = true;
+    catalogueReady = true;
+    onVisibilityChange();
+    setInterval(() => { if (pageVisible()) openSession().catch(() => {}); }, 10 * 60 * 1000);
+  } catch (e) {
+    $("#loading").hidden = true;
+    const box = $("#load-error");
+    box.hidden = false;
+    if (e.fatal) { box.textContent = e.message; return; }  // нет входа или прав: повтор не поможет
+    box.innerHTML = `Не удалось загрузить камеры: ${esc(e.message)}. ` +
+      `Повторю автоматически через 5 секунд <button id="retry">Повторить сейчас</button>`;
+    const again = () => { clearTimeout(t); $("#loading").hidden = false; boot(); };
+    const t = setTimeout(again, 5000);
+    $("#retry").onclick = again;
+  }
+}
+boot();
+</script>
+</body>
+</html>

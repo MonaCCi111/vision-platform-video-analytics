@@ -1,0 +1,14 @@
+CREATE FUNCTION camera_registry.stop_obsolete_training() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+ IF TG_OP='DELETE' OR NEW.stream_url IS DISTINCT FROM OLD.stream_url THEN
+  UPDATE public.camera_training_jobs SET desired='STOPPED', version=version+1
+   WHERE binding_id IN (SELECT id FROM public.camera_media_bindings
+      WHERE origin_scope='REGISTRY' AND origin_camera_id=OLD.id AND registry_current);
+  UPDATE public.camera_media_bindings SET registry_current=false, inference_desired=false
+   WHERE origin_scope='REGISTRY' AND origin_camera_id=OLD.id AND registry_current;
+ END IF;
+ IF TG_OP='DELETE' THEN RETURN OLD; END IF;
+ RETURN NEW;
+END $$;
+CREATE TRIGGER registry_training_lifecycle BEFORE DELETE OR UPDATE OF stream_url
+ ON camera_registry.cameras FOR EACH ROW EXECUTE FUNCTION camera_registry.stop_obsolete_training();

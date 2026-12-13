@@ -1,0 +1,10 @@
+[Unit]
+Description=ParkTrack S3 snapshot cleanup (daily retention, 4000 bundles)
+Wants=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/elli_pk/ParkTrack-local
+ExecStart=/usr/bin/docker compose exec -T api python -m src.maintenance.snapshot_cleanup --apply --max-delete 4000 --min-age-hours 6 --keep 2
+TimeoutStartSec=1800

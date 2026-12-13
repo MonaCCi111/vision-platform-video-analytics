@@ -1,0 +1,125 @@
+.updates-page .page-heading h1,
+.updates-page .page-heading p {
+  margin: 0;
+}
+
+.updates-page .page-heading p,
+.updates-event time {
+  color: var(--muted);
+}
+
+.updates-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+  align-items: end;
+  gap: 12px;
+}
+
+.updates-filters label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: var(--muted);
+}
+
+.updates-filters :is(.input, .select) {
+  width: 100%;
+  min-width: 0;
+}
+
+.updates-filters .notice {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.updates-buttons,
+.updates-pagination,
+.updates-event-main {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.updates-feed {
+  min-width: 0;
+}
+
+.updates-events {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.updates-event {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.updates-event:first-child {
+  padding-top: 0;
+}
+
+.updates-event-description {
+  margin: 7px 0 2px;
+}
+
+.updates-event details {
+  margin-top: 7px;
+}
+
+.updates-event summary,
+.updates-author-button {
+  cursor: pointer;
+  color: var(--accent-strong);
+}
+
+.updates-author-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.updates-action {
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 12px;
+}
+
+.updates-changes {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.updates-changes th,
+.updates-changes td {
+  padding: 6px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.updates-pagination {
+  justify-content: flex-end;
+  padding-top: 12px;
+}
+
+.updates-page .updates-filter-toggle {
+  display: none;
+}
+
+@media (max-width: 580px) {
+  .updates-page .updates-filter-toggle {
+    display: inline-flex;
+  }
+
+  .updates-filters[data-expanded="false"] {
+    display: none;
+  }
+}

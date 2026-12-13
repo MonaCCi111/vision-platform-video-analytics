@@ -1,0 +1,15 @@
+DROP TRIGGER audit_training_progress ON public.camera_training_jobs;
+DROP FUNCTION public.audit_training_progress();
+DROP TRIGGER audit_material_exports ON public.camera_material_exports;
+DROP TRIGGER audit_training ON public.camera_training_jobs;
+DROP TRIGGER audit_module_attachments ON public.camera_analysis_modules;
+DROP TRIGGER audit_modules ON public.analysis_modules;
+DROP TRIGGER audit_members ON public.partner_memberships;
+DROP TRIGGER audit_partners ON public.partners;
+DROP TRIGGER audit_users ON public.users;
+DROP TRIGGER audit_zones ON public.parking_zones;
+DROP TRIGGER audit_cameras ON public.cameras;
+DROP FUNCTION public.audit_capture_row();
+DROP FUNCTION public.audit_append(jsonb,text,text,text,text,text,text,jsonb,jsonb);
+DROP FUNCTION public.audit_display_text(text);
+DROP TABLE public.audit_events;

@@ -1,0 +1,80 @@
+# Secrets and environment configuration
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node.js
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+
+# Logs
+*.log
+*.log.*
+logs/
+*.zst
+
+# Databases and local runtime data
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+postgres_data/
+minio_data/
+minio_logs/
+tmp/
+temp/
+.cache/
+
+# Docker Compose backups
+docker-compose.yml.backup*
+docker-compose.yml.bak
+docker-compose.yml.before-*
+docker-compose.yml.*.bak
+
+# Credentials and private keys
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+secrets.json
+
+# Editor and source backups
+*.bak
+*.bak-*
+*.backup
+*.backup-*
+*.orig
+*.swp
+*~
+
+.local/
+
+# Generated archives, database copies and local media storage
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.dump
+
+# Local investigation and execution reports
+/docs/IMPLEMENTATION_STATUS.md
+/docs/IMPLEMENTATION_PROMPT.md
+/docs/CAMERA_REVIEW_AND_PLAN.md

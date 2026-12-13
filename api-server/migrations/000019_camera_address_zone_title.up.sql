@@ -1,0 +1,2 @@
+ALTER TABLE cameras ADD COLUMN address VARCHAR(500);
+ALTER TABLE parking_zones ADD COLUMN title VARCHAR(200);

@@ -1,0 +1,6 @@
+.git
+.gitignore
+.DS_Store
+*.zip
+README.md
+DEPLOY.md

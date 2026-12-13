@@ -1,0 +1,93 @@
+# Optional Java integration. Base Compose preserves main's database/auth/runtime defaults.
+# docker compose -f docker-compose.yml -f compose.media.yaml up -d --build
+x-bounded-logging: &bounded-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-media-env: &media-env
+  MEDIA_INTEGRATION_ENABLED: true
+  MEDIA_CONTROL_BASE_URL: http://java-media:8080
+  MEDIA_STREAM_BASE_URL: http://java-media:8080
+  MEDIA_SERVICE_TOKEN: ${MEDIA_SERVICE_TOKEN:?Missing shared token}
+  MEDIA_MAX_RECORDING_SECONDS: "300"
+  CAMERA_REGISTRY_INTERNAL_URL: http://camera-registry:8537
+  CAMERA_REGISTRY_TOKEN: ${CAMERA_REGISTRY_TOKEN:-${MEDIA_SERVICE_TOKEN}}
+
+services:
+  video-analytics:
+    networks: [default, media-link]
+
+  api:
+    image: parktrack-local-api:local
+    build:
+      context: ./api-server
+      dockerfile: Dockerfile.media
+      additional_contexts:
+        media_sdk: ${MEDIA_REPOSITORY:?Run Java scripts/Prepare-Docker.ps1}/sdk/python
+    environment:
+      <<: *media-env
+    networks: [default, media-link]
+
+  camera-registry:
+    environment:
+      MEDIA_BACKEND_URL: http://java-media:8080
+      MEDIA_SERVICE_TOKEN: ${MEDIA_SERVICE_TOKEN:?Missing shared token}
+      CONTROL_TOKEN: ${CAMERA_REGISTRY_TOKEN:-${MEDIA_SERVICE_TOKEN}}
+    networks: [default, media-link]
+
+  detector:
+    networks: [default, media-link]
+
+  bootstrap:
+    environment:
+      DEMO_VIDEO_SOURCE: http://media-demo/index.m3u8
+    depends_on:
+      media-demo:
+        condition: service_started
+
+  media-worker:
+    logging: *bounded-logging
+    image: parktrack-local-api:local
+    pull_policy: never
+    init: true
+    command: [python, -m, src.services.media_integration.worker]
+    environment:
+      <<: *media-env
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
+    networks: [default, media-link]
+    depends_on:
+      camera-registry:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  demo-generator:
+    logging: *bounded-logging
+    image: pd-media:local
+    user: '0:0'
+    entrypoint: [ffmpeg]
+    command: ['-hide_banner', '-loglevel', error, '-re', '-f', 'lavfi', '-i', 'testsrc2=size=1920x1080:rate=10', '-an', '-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'zerolatency', '-g', '20', '-f', 'hls', '-hls_time', '2', '-hls_list_size', '5', '-hls_flags', 'delete_segments', /demo/index.m3u8]
+    volumes:
+      - demo-hls:/demo
+    restart: unless-stopped
+
+  media-demo:
+    logging: *bounded-logging
+    image: nginx:alpine
+    volumes:
+      - demo-hls:/usr/share/nginx/html:ro
+    networks: [default, media-link]
+    depends_on:
+      - demo-generator
+    restart: unless-stopped
+
+volumes:
+  demo-hls:
+
+networks:
+  media-link:
+    external: true
+    name: ${MEDIA_NETWORK:-parktrack-media-link}

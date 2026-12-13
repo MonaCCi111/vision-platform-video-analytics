@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f6f8fc" />
+  <meta name="description" content="VETA — платформа компьютерного зрения для анализа парковок, транспортных и пешеходных потоков и заданных событий на объектах." />
+  <title>VETA — компьютерное зрение для реального мира</title>
+  <link rel="icon" href="assets/veta-logo.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="VETA — на главную">
+        <img src="assets/veta-logo.svg" alt="" class="brand-mark" />
+        <span class="brand-name">VETA</span>
+      </a>
+
+      <nav class="desktop-nav" aria-label="Основная навигация">
+        <a href="#capabilities">Возможности</a>
+        <a href="#how">Как работает</a>
+        <a href="#cases">Сценарии</a>
+        <a href="#live-demo">Демо</a>
+        <a href="#api-data">API</a>
+        <a href="#pilot">Пилот</a>
+      </nav>
+
+      <a class="button button-small button-primary desktop-cta" href="#contact">Обсудить пилот</a>
+
+      <button class="mobile-menu-button" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="mobile-menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+
+    <nav class="mobile-menu" id="mobile-menu" aria-label="Мобильная навигация">
+      <a href="#capabilities">Возможности</a>
+      <a href="#how">Как работает</a>
+      <a href="#cases">Сценарии</a>
+      <a href="#live-demo">Демо</a>
+      <a href="#api-data">API</a>
+      
+      <a href="#pilot">Пилот</a>
+      <a class="button button-primary" href="#contact">Обсудить пилот</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero section">
+      <div class="container hero-grid">
+        <div class="hero-copy reveal">
+          <div class="eyebrow"><span class="eyebrow-dot"></span> Visual Environment Tracking &amp; Analytics</div>
+          <h1>Компьютерное зрение<br />для реального мира</h1>
+          <p class="hero-lead">VETA анализирует видеопотоки с существующих камер и превращает происходящее на объекте в данные, события и понятные действия для оператора.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#capabilities">Посмотреть возможности</a>
+            <a class="button button-secondary" href="#contact">Обсудить пилот</a>
+          </div>
+          <div class="hero-note">
+            <span class="check-icon">✓</span>
+            <span>Можно начать с одного объекта, нескольких камер и одной конкретной задачи.</span>
+          </div>
+        </div>
+        <div class="hero-product reveal reveal-delay-1" aria-label="Схематичный интерфейс платформы VETA">
+          <div class="product-window hero-mockup-window">
+            <div class="product-topbar">
+              <div class="product-brand"><img src="assets/veta-logo.svg" alt="" /><strong>VETA</strong></div>
+              <div class="product-status"><span></span> Система активна</div>
+            </div>
+            <div class="product-layout">
+              <aside class="product-sidebar">
+                <div class="sidebar-item active"><i class="nav-icon overview-icon"></i><span>Обзор</span></div>
+                <div class="sidebar-item"><i class="nav-icon parking-icon"></i><span>Парковки</span></div>
+                <div class="sidebar-item"><i class="nav-icon camera-icon"></i><span>Камеры</span></div>
+                <div class="sidebar-item"><i class="nav-icon zone-icon"></i><span>Зоны</span></div>
+                <div class="sidebar-item"><i class="nav-icon task-icon"></i><span>Трафик</span></div>
+                <div class="sidebar-item"><i class="nav-icon analytics-icon"></i><span>Аналитика</span></div>
+              </aside>
+              <div class="product-content">
+                <div class="mock-head">
+                  <div><span class="mock-kicker">Мониторинг объекта</span><h3>Обзор</h3></div>
+                  <span class="live-pill">● Онлайн</span>
+                </div>
+                <div class="metric-grid">
+                  <div class="metric-card"><span>Камеры</span><strong>2</strong><small>2 активны</small></div>
+                  <div class="metric-card"><span>Парковки</span><strong>2</strong><small>2 работают</small></div>
+                  <div class="metric-card"><span>Зоны</span><strong>2</strong><small>2 активны</small></div>
+                </div>
+                <div class="mock-main-grid">
+                  <div class="mock-map">
+                    <div class="map-road road-a"></div><div class="map-road road-b"></div>
+                    <span class="map-point p1"></span><span class="map-point p2"></span>
+                    <div class="map-label">Объекты VETA</div>
+                  </div>
+                  <div class="event-list">
+                    <div class="event-title">Текущее состояние</div>
+                    <div class="event-row"><span class="event-icon car">P</span><div><strong>Парковка #1</strong><small>9 свободно из 60</small></div></div>
+                    <div class="event-row"><span class="event-icon car">P</span><div><strong>м. Кузьминки</strong><small>44 свободно из 54</small></div></div>
+                    <div class="event-row"><span class="event-icon ok">↗</span><div><strong>Трафик</strong><small>Поток анализируется</small></div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section capabilities" id="capabilities">
+      <div class="container">
+        <div class="section-heading center reveal">
+          <div class="eyebrow">Единая платформа</div>
+          <h2>Одна система — несколько задач</h2>
+          <p>VETA не привязана к одному сценарию. К базовой платформе подключаются разные модули компьютерного зрения в зависимости от объекта и задачи.</p>
+        </div>
+
+        <div class="capability-grid capability-grid-three">
+          <article class="capability-card reveal">
+            <div class="capability-icon parking-large"><span></span></div>
+            <span class="capability-index">01</span>
+            <h3>Parking</h3>
+            <p>Занятость парковок и зон, свободные места, загрузка и история изменений.</p>
+            <ul><li>занятые и свободные места</li><li>контроль зон</li><li>динамика загрузки</li></ul>
+          </article>
+
+          <article class="capability-card reveal reveal-delay-1">
+            <div class="capability-icon traffic-large"><span></span></div>
+            <span class="capability-index">02</span>
+            <h3>Traffic</h3>
+            <p>Подсчёт автомобильного потока, интенсивность движения и изменение нагрузки.</p>
+            <ul><li>количество автомобилей</li><li>интенсивность движения</li><li>аналитика по времени</li></ul>
+          </article>
+
+          <article class="capability-card reveal reveal-delay-2">
+            <div class="capability-icon people-large"><span></span><span></span></div>
+            <span class="capability-index">03</span>
+            <h3>People</h3>
+            <p>Детекция и трекинг людей, анализ пешеходных потоков и контроль заданных ситуаций в одной модели.</p>
+            <ul><li>плотность и нагрузка на зоны</li><li>направления перемещения</li><li>выявление падения, длительной неподвижности и других заданных событий</li></ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section how-section" id="how">
+      <div class="container how-grid">
+        <div class="section-heading reveal">
+          <div class="eyebrow">Как это работает</div>
+          <h2>От видеопотока — к понятным решениям</h2>
+          <p>VETA использует существующие камеры как источник данных. Видеопоток проходит через CV-модули, а результат становится доступен в интерфейсе и через API.</p>
+          <div class="source-pills"><span>RTSP</span><span>HLS</span><span>MP4</span><span>API</span></div>
+        </div>
+
+        <div class="flow reveal reveal-delay-1">
+          <div class="flow-step">
+            <div class="flow-number">1</div>
+            <div><strong>Камера</strong><span>Существующий видеопоток объекта</span></div>
+          </div>
+          <div class="flow-line"></div>
+          <div class="flow-step">
+            <div class="flow-number">2</div>
+            <div><strong>CV-модель</strong><span>Детекция объектов, зон и событий</span></div>
+          </div>
+          <div class="flow-line"></div>
+          <div class="flow-step">
+            <div class="flow-number">3</div>
+            <div><strong>Аналитика</strong><span>Метрики, история и агрегированные данные</span></div>
+          </div>
+          <div class="flow-line"></div>
+          <div class="flow-step">
+            <div class="flow-number">4</div>
+            <div><strong>Действие</strong><span>Интерфейс, уведомление или интеграция</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section real-product-section" id="real-product">
+      <div class="container">
+        <div class="section-heading center reveal">
+          <div class="eyebrow">Работа платформы</div>
+          <h2>Как VETA видит объект</h2>
+          <p>Компьютерное зрение превращает видеопоток в измеримые данные: выделяет объекты, связывает их с зонами и формирует показатели для оператора.</p>
+        </div>
+
+        <div class="real-media-grid">
+          <article class="real-media-card reveal">
+            <div class="real-media-head"><span>Parking</span><strong>Детекция и занятость</strong></div>
+            <img src="assets/product/parking-real.png" alt="Пример анализа парковки в VETA" />
+            <p>Автомобили сопоставляются с парковочными зонами, а оператор получает актуальное количество занятых и свободных мест.</p>
+          </article>
+          <article class="real-media-card reveal reveal-delay-1">
+            <div class="real-media-head"><span>Traffic</span><strong>Подсчёт потока</strong></div>
+            <img src="assets/product/traffic-real.jpg" alt="Пример анализа транспортного потока в VETA" />
+            <p>VETA выделяет автомобили в кадре, считает поток и показывает изменение интенсивности движения во времени.</p>
+          </article>
+          <article class="real-media-card reveal reveal-delay-2">
+            <div class="real-media-head"><span>People</span><strong>Люди и ситуации</strong></div>
+            <img src="assets/product/people-view.png" alt="Пример трекинга людей, анализа поз и траекторий в VETA" />
+            <p>Модель выделяет людей, оценивает позу и отслеживает траектории движения. Эти данные можно использовать для анализа потоков и выявления заданных ситуаций.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section cases-section" id="cases">
+      <div class="container">
+        <div class="section-heading reveal">
+          <div class="eyebrow">Реальные сценарии</div>
+          <h2>Что VETA помогает увидеть</h2>
+          <p>Не абстрактные «AI-возможности», а конкретные вопросы, которые возникают у операторов и владельцев объектов каждый день.</p>
+        </div>
+
+        <div class="case-grid">
+          <article class="case-card case-parking scenario-card reveal" data-scenario="parking" tabindex="0" role="button" aria-label="Подробнее о сценарии парковки">
+            <div class="case-top"><span class="case-tag">Парковка</span><span class="case-arrow">↗</span></div>
+            <h3>Сколько мест свободно прямо сейчас?</h3>
+            <p>Система анализирует размеченные зоны и показывает актуальное состояние парковочного пространства.</p>
+            <span class="scenario-more">Задача · пример · результат <b>→</b></span>
+            <div class="parking-visual">
+              <div class="parking-row"><i class="spot occupied"></i><i class="spot"></i><i class="spot occupied"></i><i class="spot"></i></div>
+              <div class="parking-row"><i class="spot"></i><i class="spot occupied"></i><i class="spot"></i><i class="spot"></i></div>
+            </div>
+          </article>
+
+          <article class="case-card case-traffic scenario-card reveal reveal-delay-1" data-scenario="traffic" tabindex="0" role="button" aria-label="Подробнее о сценарии транспортного потока">
+            <div class="case-top"><span class="case-tag">Транспорт</span><span class="case-arrow">↗</span></div>
+            <h3>Где и когда поток становится максимальным?</h3>
+            <p>Подсчёт автомобилей помогает видеть изменение интенсивности движения в течение дня.</p>
+            <span class="scenario-more">Задача · пример · результат <b>→</b></span>
+            <div class="traffic-chart" aria-hidden="true">
+              <span style="height:28%"></span><span style="height:42%"></span><span style="height:36%"></span><span style="height:62%"></span><span style="height:80%"></span><span style="height:68%"></span><span style="height:91%"></span><span style="height:58%"></span>
+            </div>
+          </article>
+
+          <article class="case-card case-people scenario-card reveal" data-scenario="people" tabindex="0" role="button" aria-label="Подробнее о сценарии анализа людей">
+            <div class="case-top"><span class="case-tag">Люди</span><span class="case-arrow">↗</span></div>
+            <h3>Как используется пространство и что требует внимания?</h3>
+            <p>VETA анализирует пешеходные потоки и в рамках той же модели может выделять заданные ситуации для проверки оператором.</p>
+            <p class="people-event-note"><strong>Например:</strong> падение человека, длительная неподвижность или необычная активность в контролируемой зоне.</p>
+            <span class="scenario-more">Задача · пример · результат <b>→</b></span>
+            <div class="people-visual people-visual-wide" aria-hidden="true">
+              <span class="person-person pp1"></span><span class="person-person pp2"></span><span class="person-person pp3"></span><span class="person-person pp4"></span><span class="person-person pp5"></span>
+              <div class="heat heat-a"></div><div class="heat heat-b"></div>
+              <div class="people-alert"><i></i><span><b>Требуется внимание</b><small>Возможное падение · корпус B, 4 этаж</small></span></div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+    <section class="section live-demo-section" id="live-demo">
+      <div class="container">
+        <div class="section-heading center reveal">
+          <div class="eyebrow">Интерактивное демо</div>
+          <h2>Посмотрите парковку так же, как её видит VETA</h2>
+          <p>Выберите объект и посмотрите текущую загрузку парковки в интерфейсе платформы: количество мест, свободные места, статус и основные параметры объекта.</p>
+        </div>
+
+        <div class="platform-demo reveal">
+          <div class="platform-demo-switcher" role="tablist" aria-label="Выбор парковки">
+            <button type="button" class="platform-demo-tab active" data-demo-object="parking-1" role="tab" aria-selected="true">Парковка #1</button>
+            <button type="button" class="platform-demo-tab" data-demo-object="kuzminki" role="tab" aria-selected="false">м. Кузьминки</button>
+          </div>
+
+          <div class="platform-demo-app">
+            <aside class="platform-demo-sidebar">
+              <div class="platform-demo-logo"><img src="assets/veta-logo.svg" alt="" /><span>VETA</span></div>
+              <small>МЕНЮ</small>
+              <div class="platform-demo-nav active"><span>▣</span>Парковки</div>
+              <div class="platform-demo-nav"><span>↗</span>Трафик</div>
+              <div class="platform-demo-nav"><span>♙</span>Пользователи</div>
+              <div class="platform-demo-nav"><span>▥</span>Аналитика</div>
+              <div class="platform-demo-nav"><span>♙</span>Профиль</div>
+            </aside>
+
+            <div class="platform-demo-main">
+              <div class="platform-demo-topbar">
+                <span>Просмотр панели</span>
+                <div class="platform-demo-role">Пользователь⌄</div>
+                <div class="platform-demo-user"><i>Э</i><b>Элли</b><span>Выйти</span></div>
+              </div>
+
+              <div class="platform-demo-content">
+                <div class="platform-demo-heading">
+                  <div><h3>Парковки</h3><p>Выберите парковку на карте, чтобы увидеть свободные места, цену и адрес</p></div>
+                  <button type="button" id="platform-demo-refresh">Обновить</button>
+                </div>
+
+                <div class="platform-demo-kpis">
+                  <div><span>Парковок</span><strong>2</strong></div>
+                  <div><span>Работают</span><strong>2</strong></div>
+                  <div><span>В избранном</span><strong>0</strong></div>
+                </div>
+
+                <div class="platform-demo-grid">
+                  <div class="platform-demo-map-card">
+                    <div class="platform-demo-card-title">
+                      <strong>Карта парковок</strong>
+                      <span><i class="dot blue"></i> работает <i class="dot red"></i> не работает <i class="dot dark"></i> выбрана <b>★ избранная</b></span>
+                    </div>
+                    <div class="platform-demo-map">
+                      <img src="assets/product/parking-map-clean.png" alt="Карта парковок VETA" />
+                      <span class="platform-map-marker marker-main"></span>
+                    </div>
+                  </div>
+
+                  <div class="platform-demo-detail-card">
+                    <span class="platform-demo-detail-kicker">ВЫБРАННАЯ ПАРКОВКА</span>
+                    <div class="platform-demo-detail-head">
+                      <div><h4 id="platform-demo-name">Парковка #1</h4><p>Уличная</p></div>
+                      <span class="platform-demo-star">☆</span>
+                    </div>
+                    <div class="platform-demo-status-row">
+                      <span class="platform-demo-status">● Работает</span>
+                      <div><strong id="platform-demo-free">9</strong><span> свободно из <b id="platform-demo-capacity">60</b></span></div>
+                    </div>
+                    <div class="platform-demo-progress"><span id="platform-demo-progress" style="width:15%"></span></div>
+                    <dl>
+                      <div><dt>Цена</dt><dd id="platform-demo-price">Бесплатно</dd></div>
+                      <div><dt>Тип</dt><dd>Уличная</dd></div>
+                      <div><dt>Адрес</dt><dd id="platform-demo-address">Москва, центр</dd></div>
+                    </dl>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section api-data-section" id="api-data">
+      <div class="container api-data-grid">
+        <div class="api-data-copy reveal">
+          <div class="eyebrow">Данные как сервис</div>
+          <h2>VETA можно использовать не только через интерфейс</h2>
+          <p>Например, торговый центр может получать текущую занятость парковки через API, строить динамику загрузки и передавать данные в собственные дашборды, навигацию или BI.</p>
+          <div class="api-value-list">
+            <div><span>01</span><p><strong>Текущая загрузка</strong> — сколько мест занято и свободно прямо сейчас.</p></div>
+            <div><span>02</span><p><strong>История</strong> — как меняется загрузка по часам, дням и периодам.</p></div>
+            <div><span>03</span><p><strong>Интеграции</strong> — собственные табло, приложения, BI и внешние сервисы.</p></div>
+          </div>
+        </div>
+
+        <div class="api-console reveal reveal-delay-1">
+          <div class="api-console-bar"><span></span><span></span><span></span><b>VETA API</b></div>
+          <div class="api-request"><span class="method">GET</span><code>/api/v1/occupancy?zone_id=42&amp;latest_only=true</code></div>
+          <pre><code>[
+  {
+    "zone_id": 42,
+    "capacity": 120,
+    "occupied": 83,
+    "free_count": 37,
+    "confidence": 0.96,
+    "observed_at": "2026-11-29T17:42:11Z"
+  }
+]</code></pre>
+          <div class="api-mini-dashboard">
+            <div><span>Загрузка</span><strong>69%</strong></div>
+            <div class="api-spark"><i style="height:34%"></i><i style="height:45%"></i><i style="height:41%"></i><i style="height:58%"></i><i style="height:72%"></i><i style="height:69%"></i></div>
+          </div>
+          <p>Для истории используется тот же endpoint с <code>view=series</code> и временным диапазоном. Данные доступны для собственных дашбордов, приложений, навигации и BI-систем.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section attention-section">
+      <div class="container">
+        <div class="attention-card reveal">
+          <div class="attention-copy">
+            <div class="eyebrow light">Оперативный мониторинг</div>
+            <h2>Не смотреть на все камеры.<br />Знать, куда посмотреть.</h2>
+            <p>Когда камер много, оператор физически не может постоянно контролировать каждый поток. VETA помогает выделить данные и события, которые требуют внимания.</p>
+          </div>
+          <div class="comparison">
+            <div class="comparison-col muted-col">
+              <div class="comparison-label">Без автоматического анализа</div>
+              <div class="comparison-step"><b>01</b><span>Много видеопотоков</span></div>
+              <div class="comparison-arrow">↓</div>
+              <div class="comparison-step"><b>02</b><span>Ручной просмотр</span></div>
+              <div class="comparison-arrow">↓</div>
+              <div class="comparison-step"><b>03</b><span>Событие замечают не сразу</span></div>
+            </div>
+            <div class="comparison-col active-col">
+              <div class="comparison-label">С VETA</div>
+              <div class="comparison-step"><b>01</b><span>Автоматический анализ</span></div>
+              <div class="comparison-arrow">↓</div>
+              <div class="comparison-step"><b>02</b><span>Выделение события</span></div>
+              <div class="comparison-arrow">↓</div>
+              <div class="comparison-step"><b>03</b><span>Сигнал оператору для проверки</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section objects-section">
+      <div class="container">
+        <div class="section-heading reveal">
+          <div class="eyebrow">Где применяется</div>
+          <h2>Для объектов, где камеры уже есть</h2>
+          <p>VETA использует уже установленные камеры и решает задачи для тех сегментов, которые указаны в продуктовой гипотезе и целевой аудитории проекта.</p>
+        </div>
+        <div class="object-grid">
+          <article class="object-card reveal"><span class="object-num">01</span><h3>ТЦ и бизнес-центры</h3><p>Контроль парковки, транспортной нагрузки и потоков посетителей на одном объекте.</p></article>
+          <article class="object-card reveal reveal-delay-1"><span class="object-num">02</span><h3>Государственные и муниципальные структуры</h3><p>Данные о дорожном и пешеходном трафике для регулирования движения и оценки инфраструктуры.</p></article>
+          <article class="object-card reveal reveal-delay-2"><span class="object-num">03</span><h3>Владельцы и операторы парковок</h3><p>Занятость, свободные места, динамика загрузки и управление парковочным пространством.</p></article>
+          <article class="object-card reveal"><span class="object-num">04</span><h3>ТЦ / БЦ / УК ЖК</h3><p>Транспортная нагрузка, использование парковок и контроль событий на территории.</p></article>
+          <article class="object-card reveal reveal-delay-1"><span class="object-num">05</span><h3>Навигационные сервисы и агрегаторы</h3><p>Получение данных о парковках и транспортной обстановке для внешних сервисов и приложений.</p></article>
+          <article class="object-card reveal reveal-delay-2"><span class="object-num">06</span><h3>Ритейл, общепит и наружная реклама</h3><p>Оценка трафика, конверсии потока и эффективности рекламных размещений по реальным данным.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section why-section">
+      <div class="container why-grid">
+        <div class="section-heading reveal">
+          <div class="eyebrow">Почему VETA</div>
+          <h2>Платформа, а не отдельный алгоритм</h2>
+          <p>Система объединяет получение видеопотоков, работу CV-модулей, данные, события и операторский интерфейс.</p>
+        </div>
+        <div class="why-list reveal reveal-delay-1">
+          <div class="why-item"><span>01</span><div><strong>Существующие камеры</strong><p>Можно начинать с уже установленной видеоинфраструктуры.</p></div></div>
+          <div class="why-item"><span>02</span><div><strong>Модульный подход</strong><p>Подключать те CV-сценарии, которые нужны конкретному объекту.</p></div></div>
+          <div class="why-item"><span>03</span><div><strong>Единый интерфейс</strong><p>Камеры, зоны, задачи и аналитика собраны в одном рабочем пространстве.</p></div></div>
+          <div class="why-item"><span>04</span><div><strong>API и интеграции</strong><p>Данные платформы могут использоваться внешними сервисами.</p></div></div>
+          <div class="why-item"><span>05</span><div><strong>Масштабирование</strong><p>Архитектура рассчитана на переход от пилотного сценария к сети объектов.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section pilot-section" id="pilot">
+      <div class="container">
+        <div class="pilot-card reveal">
+          <div class="pilot-copy">
+            <div class="eyebrow">Пилот VETA</div>
+            <h2>Начать можно с малого</h2>
+            <p>Пилот позволяет проверить конкретный сценарий на реальном объекте до масштабирования.</p>
+          </div>
+          <div class="pilot-formula">
+            <div><strong>1</strong><span>объект</span></div><b>+</b><div><strong>1–3</strong><span>камеры</span></div><b>+</b><div><strong>1</strong><span>задача</span></div>
+          </div>
+          <div class="pilot-steps">
+            <span><b>01</b> Выбираем сценарий</span><span><b>02</b> Подключаем видеопоток</span><span><b>03</b> Проверяем результат</span><span><b>04</b> Решаем, масштабировать ли</span>
+          </div>
+          <a class="button button-primary" href="#contact">Обсудить пилот</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section contact-section" id="contact">
+      <div class="container contact-grid">
+        <div class="contact-copy reveal">
+          <div class="eyebrow">Следующий шаг</div>
+          <h2>Ваши камеры уже показывают, что происходит.<br />VETA помогает это понять.</h2>
+          <p>Оставьте организацию и удобный корпоративный контакт. Детали объекта и пилотного сценария можно обсудить уже после связи.</p>
+          <div class="contact-points"><span>Без обещаний точности до оценки объекта</span><span>Можно начать с одной задачи</span><span>Подходит для B2B и B2G-пилотов</span></div>
+        </div>
+
+        <form class="contact-form reveal reveal-delay-1" id="pilot-form" novalidate>
+          <label><span>Организация</span><input type="text" name="organization" placeholder="Компания / университет / служба" required /></label>
+          <fieldset class="contact-method-fieldset">
+            <legend>Как с вами связаться</legend>
+            <div class="contact-methods" role="radiogroup" aria-label="Способ связи">
+              <label class="contact-method active"><input type="radio" name="contact_method" value="telegram" checked /><span>Telegram</span></label>
+              <label class="contact-method"><input type="radio" name="contact_method" value="phone" /><span>Телефон</span></label>
+              <label class="contact-method"><input type="radio" name="contact_method" value="email" /><span>Email</span></label>
+            </div>
+          </fieldset>
+          <label id="contact-value-label"><span id="contact-value-title">Telegram</span><input type="text" name="contact" id="contact-value" placeholder="@username или корпоративный аккаунт" required autocomplete="off" /></label>
+          <button class="button button-primary form-submit" type="submit">Обсудить пилот</button>
+          <div class="form-success" role="status" aria-live="polite"></div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+
+  <div class="scenario-modal" id="scenario-modal" aria-hidden="true">
+    <div class="scenario-modal-backdrop" data-modal-close></div>
+    <section class="scenario-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="scenario-modal-title">
+      <button class="scenario-modal-close" type="button" data-modal-close aria-label="Закрыть">×</button>
+      <div class="scenario-modal-tag" id="scenario-modal-tag">Parking</div>
+      <h2 id="scenario-modal-title">Сценарий VETA</h2>
+      <p class="scenario-modal-lead" id="scenario-modal-lead"></p>
+      <div class="scenario-modal-grid">
+        <div><span>Задача</span><p id="scenario-modal-task"></p></div>
+        <div><span>Как это выглядит в VETA</span><p id="scenario-modal-example"></p></div>
+        <div><span>Результат для клиента</span><p id="scenario-modal-result"></p></div>
+      </div>
+      <div class="scenario-modal-media" id="scenario-modal-media"></div>
+    </section>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand"><a class="brand" href="#top"><img src="assets/veta-logo.svg" alt="" class="brand-mark" /><span class="brand-name">VETA</span></a><p>Visual Environment Tracking &amp; Analytics</p></div>
+      <div class="footer-links"><a href="#capabilities">Возможности</a><a href="#cases">Сценарии</a><a href="#live-demo">Демо</a><a href="#api-data">API</a><a href="#pilot">Пилот</a></div>
+      <div class="footer-bottom"><span>© <span id="year"></span> VETA</span><span>Компьютерное зрение для реального мира</span></div>
+    </div>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
